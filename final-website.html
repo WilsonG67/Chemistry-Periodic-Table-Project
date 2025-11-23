@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+
+<head>
+  <meta charset="UTF-8">
+  <title>Waveform Elevator of Elements</title>
+  <style>
+
+    body {
+      margin: 0;
+      background: #030305;
+      height: 55000px;
+      overflow-x: hidden;
+      font-family: system-ui;
+    }
+
+    #title {
+      text-align: center;
+      color: #e8ecff;
+      margin-top: 50px;
+      font-size: 5rem;
+      font-weight: 600;
+    }
+
+    #waves {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: auto;
+      z-index: 1;
+      transform-origin: center center;
+      transition: transform 0.3s ease;
+    }
+
+    #tip {
+      position: fixed;
+      padding: 6px 10px;
+      background: rgba(20, 24, 40, 0.9);
+      color: #eaf0ff;
+      border: 1px solid rgba(160, 180, 255, 0.35);
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.3;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -140%);
+      transition: opacity 120ms ease;
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    #sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 600px;
+      height: 100vh;
+      background: rgba(20, 24, 40, 0.95);
+      color: #eaf0ff;
+      box-shadow: 4px 0 18px rgba(0, 0, 0, 0.4);
+      z-index: 15;
+      overflow-y: auto;
+      transform: translateX(-100%);
+      transition: transform 0.4s ease;
+    }
+
+    #sidebar.open {
+      transform: translateX(0);
+    }
+
+    /* Menu icon (top-left corner) */
+    #menuToggle {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 20;
+      font-size: 28px;
+      background: rgba(30, 40, 70, 0.9);
+      color: #eaf0ff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      padding: 8px 12px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      transition: background 0.2s ease;
+    }
+
+    #menuToggle:hover {
+      background: rgba(50, 70, 110, 0.9);
+    }
+
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 10;
+    }
+
+    #overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    #menu {
+      padding: 20px;
+    }
+
+    #menu h2 {
+      font-size: 28px;
+      margin-bottom: 15px;
+    }
+
+    .section h3 {
+      cursor: pointer;
+      margin: 10px 0;
+      font-size: 25px;
+      color: #aaccff;
+    }
+
+    .section-content {
+      display: none;
+      margin-left: 10px;
+      font-size: 25px;
+    }
+
+    .section-content.open {
+      display: block;
+    }
+
+    #elementsList div {
+      cursor: pointer;
+      margin: 4px 0;
+      padding: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      transition: background 0.3s ease;
+    }
+
+    #elementsList div:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    #elementDetail {
+      display: none;
+      padding: 20px;
+      padding-top: 75px;
+      font-size: 30px;
+
+    }
+
+    #backToMenu {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(80, 100, 160, 0.8);
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      cursor: pointer;
+      border-radius: 6px;
+      font-size: 16px;
+      z-index: 25;
+      transition: background 0.2s ease;
+    }
+
+    #backToMenu:hover {
+      background: rgba(110, 130, 200, 0.9);
+    }
+
+    #elementInfo p {
+      font-size: 25px;
+      line-height: 1.4;
+      margin: 4px 0;
+    }
+
+    #elementDetail.active {
+      display: block;
+    }
+
+    #elevatorContainer {
+      position: fixed;
+      right: 30px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 140px;
+      height: 70vh;
+      background: rgba(255, 255, 255, 0.95);
+      border: 3px solid #4a6fc7;
+      border-radius: 15px;
+      z-index: 100;
+      box-shadow: 0 0 30px rgba(74, 111, 199, 0.8);
+      overflow: hidden;
+    }
+
+    #elevatorShaft {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 4px;
+      height: 100%;
+      background: linear-gradient(to bottom,
+          #4a6fc7 0%,
+          #8a9eff 50%,
+          #4a6fc7 100%);
+      transform: translateX(-50%);
+    }
+
+    #elevatorPersonContainer {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      transition: top 0.1s linear;
+      z-index: 10;
+    }
+
+    #elevatorPerson {
+      width: 50px;
+      height: 70px;
+      background: linear-gradient(135deg, #4a6fc7, #8a9eff);
+      border-radius: 10px 10px 5px 5px;
+      position: relative;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+      border: 2px solid #2a4fa7;
+    }
+
+    #personHead {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 60px;
+      background: #ffcc99;
+      border-radius: 50%;
+      border: 2px solid #d4a574;
+      background-image: url('mrF.jpg');
+      background-size: cover;
+      background-position: center;
+    }
+
+    #elevatorLine {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 3px;
+      height: 100%;
+      background: repeating-linear-gradient(to bottom,
+          #4a6fc7 0px,
+          #4a6fc7 8px,
+          #ffffff 8px,
+          #ffffff 16px);
+      transform: translateX(-50%);
+      z-index: 1;
+    }
+
+    #elevatorFloors {
+      position: absolute;
+      left: 15px;
+      top: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 25px 0;
+    }
+
+    .floorMarker {
+      width: 40px;
+      height: 3px;
+      background: #4a6fc7;
+    }
+
+    .floorLabel {
+      position: absolute;
+      right: 15px;
+      color: #4a6fc7;
+      font-size: 14px;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.8);
+    }
+
+    /* Elevator top and bottom caps */
+    #elevatorTop,
+    #elevatorBottom {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 20px;
+      background: #2a4fa7;
+      z-index: 5;
+    }
+
+    #elevatorTop {
+      top: 0;
+      border-radius: 12px 12px 0 0;
+    }
+
+    #elevatorBottom {
+      bottom: 0;
+      border-radius: 0 0 12px 12px;
+    }
+
+    table {
+      font-size: 20px;
+      border: 2px
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(30, 35, 60, 0.8);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(160, 180, 255, 0.2);
+      backdrop-filter: blur(10px);
+      margin: 15px 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    thead {
+      background: linear-gradient(135deg, rgba(74, 111, 199, 0.9) 0%, rgba(138, 158, 255, 0.8) 100%);
+      position: relative;
+    }
+
+    thead::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 5%;
+      width: 90%;
+      height: 1px;
+      background: linear-gradient(90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.3) 50%,
+          transparent 100%);
+    }
+
+    th {
+      padding: 16px 20px;
+      text-align: left;
+      color: #eaf0ff;
+      font-weight: 600;
+      font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      position: relative;
+      border: none;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    th:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 25%;
+      height: 50%;
+      width: 1px;
+      background: linear-gradient(180deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.4) 50%,
+          transparent 100%);
+    }
+
+    tbody tr {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+    }
+
+
+
+    td {
+      padding: 14px 20px;
+      color: #eaf0ff;
+      font-weight: 500;
+      line-height: 1.5;
+      transition: all 0.3s ease;
+      border: none;
+      position: relative;
+      font-size: 16px;
+    }
+
+
+    /* Animation for table rows */
+    /* Responsive design */
+    @media (max-width: 768px) {
+      table {
+        border-radius: 8px;
+        margin: 10px 0;
+      }
+
+      th,
+      td {
+        padding: 12px 15px;
+        font-size: 14px;
+      }
+
+      th {
+        font-size: 16px;
+      }
+    }
+
+    /* Focus states for accessibility */
+    th:focus,
+    td:focus {
+      outline: 2px solid #8a9eff;
+      outline-offset: 2px;
+    }
+
+    /* Smooth scrolling for table container */
+    table {
+      scroll-behavior: smooth;
+    }
+
+    #pageWrapper {
+      transform-origin: top left;
+      width: 100%;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="pageWrapper">
+    <button id="menuToggle">☰</button>
+    <div id="overlay"></div>
+
+    <div id="title">Waveform Elevator of Elements</div>
+    <canvas id="waves"></canvas>
+    <div id="tip">Element info</div>
+
+    <div id="sidebar">
+      <div id="menu">
+        <h2>Waveform Elevator</h2>
+
+        <div class="section">
+          <h3 onclick="toggleSection('howToUse')">▶ How to Use</h3>
+          <div id="howToUse" class="section-content">
+            <p>Scroll to see the waves of elements.</p>
+            <p>How to identify attributes: </p>
+            <div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Wave Attribute</th>
+                    <th>Element Properties</th>
+                    <th>Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Vertical position</td>
+                    <td>Atomic mass</td>
+                    <td>Mass↑ y-position↓</td>
+                  </tr>
+                  <tr>
+                    <td>Wave direction</td>
+                    <td>Metal/nonmetal/metalloid</td>
+                    <td>Left = Metal<br>Right = Non-Metal<br>Oscillates = Metalloid</td>
+                  </tr>
+                  <tr>
+                    <td>Amplitude</td>
+                    <td>Atomic radius</td>
+                    <td>Radius↑ Amplitude↑</td>
+                  </tr>
+                  <tr>
+                    <td>Frequency</td>
+                    <td>Ionization energy</td>
+                    <td>IE↑ Frequency↑</td>
+                  </tr>
+                  <tr>
+                    <td>Wave speed</td>
+                    <td>Electronegativity</td>
+                    <td>Electronegativity↑ Wave speed↑</td>
+                  </tr>
+                  <tr>
+                    <td>Color</td>
+                    <td>Atomic Number</td>
+                    <td>Number↑ Color Spectrum↑</td>
+                  </tr>
+                  <tr>
+                    <td>Thickness</td>
+                    <td>Density</td>
+                    <td>Denseity↑ Thickness↑</td>
+                  </tr>
+                  <tr>
+                    <td>Vertical Oscillations</td>
+                    <td>Period</td>
+                    <td>Period↑ Vertical Oscillations↑</td>
+                  </tr>
+                  <tr>
+                    <td>Slant Angle</td>
+                    <td>Group</td>
+                    <td>Group↑ Slant Angle↑</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3 onclick="toggleSection('elementsList')">▶ Elements</h3>
+          <div id="elementsList" class="section-content"></div>
+        </div>
+      </div>
+
+      <div id="elementDetail">
+        <button id="backToMenu">← Back</button>
+        <div id="elementInfo"></div>
+      </div>
+
+
+    </div>
+
+    <div id="elevatorContainer">
+      <div id="elevatorTop"></div>
+      <div id="elevatorBottom"></div>
+      <div id="elevatorShaft"></div>
+      <div id="elevatorLine"></div>
+      <div id="elevatorPersonContainer">
+        <div id="elevatorPerson">
+          <div id="personHead"></div>
+        </div>
+      </div>
+      <div id="elevatorFloors"></div>
+    </div>
+
+
+  </div>
+  <script>
+
+
+
+    let canvas = document.getElementById("waves");
+    let ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let tip = document.getElementById("tip");
+
+    const sidebar = document.getElementById("sidebar");
+    const menuToggle = document.getElementById("menuToggle");
+    const overlay = document.getElementById("overlay");
+    let mouse = { x: 0, y: 0, active: false };
+
+    canvas.addEventListener("mousemove", (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.active = true;
+    });
+
+    canvas.addEventListener("mouseleave", () => (mouse.active = false));
+
+    canvas.addEventListener("click", () => {
+      canvas.addEventListener("click", () => {
+        const scrollY = window.scrollY;
+        const time = performance.now();
+        let elementClicked = null;
+
+        elements.forEach((element) => {
+          let wave = getWaveAttributes(element);
+
+          // Apply scroll adjustment (same as in drawWave)
+          let adjustedYPosition = wave.yPosition - scrollY * 0.5;
+
+          // Calculate phase shift (same as in drawWave)
+          let phaseShift;
+          if (wave.direction == "right") {
+            phaseShift = -wave.speed * time * 0.01;
+          } else if (wave.direction == "left") {
+            phaseShift = wave.speed * time * 0.01;
+          } else if (wave.direction == "oscillate") {
+            phaseShift = Math.sin(time * 0.01 * wave.speed) * 2;
+          }
+
+          let yOffset = Math.sin(time * 0.002) * wave.yOscillation;
+          let angleRadians = wave.slantAngle * Math.PI / 180;
+          let slope = Math.tan(angleRadians) * 0.2;
+
+          // Calculate the actual y position at mouse x
+          let yAtMouseX = yOffset + adjustedYPosition +
+            Math.sin((mouse.x * wave.frequency * 0.01) + phaseShift) * wave.amplitude +
+            mouse.x * slope;
+
+          // Check if mouse is close to the wave
+          if (Math.abs(mouse.y - yAtMouseX) < 50) {
+            elementClicked = element;
+          }
+        });
+
+        // If we found an element, open its details
+        if (elementClicked) {
+          openElementDetail(elementClicked);
+        }
+      });
+    });
+
+    // element data
+    let hydrogen = {
+      symbol: "H",
+      name: "Hydrogen",
+      atomicMass: 1.008, // amu
+      type: "Nonmetal",
+      atomicRadius: 53, // pm
+      ionizationEnergy: 1312, // kJ/mol (First)
+      electronegativity: 2.20, // Pauling Scale
+      atomicNumber: 1,
+      density: 0.00008988, // g/cm³ at STP
+      period: 1,
+      group: 1,
+      valence: 1,
+    };
+
+    let helium = {
+      symbol: "He",
+      name: "Helium",
+      atomicMass: 4.0026,
+      type: "Nonmetal",
+      atomicRadius: 31,
+      ionizationEnergy: 2372,
+      electronegativity: 0.00,
+      atomicNumber: 2,
+      density: 0.0001785,
+      period: 1,
+      group: 18,
+      valence: 0,
+    };
+
+    let lithium = {
+      symbol: "Li",
+      name: "Lithium",
+      atomicMass: 6.94,
+      type: "Metal",
+      atomicRadius: 167,
+      ionizationEnergy: 520,
+      electronegativity: 0.98,
+      atomicNumber: 3,
+      density: 0.534,
+      period: 2,
+      group: 1,
+      valence: 1,
+    };
+
+    let beryllium = {
+      symbol: "Be",
+      name: "Beryllium",
+      atomicMass: 9.0122,
+      type: "Metal",
+      atomicRadius: 112,
+      ionizationEnergy: 900,
+      electronegativity: 1.57,
+      atomicNumber: 4,
+      density: 1.848,
+      period: 2,
+      group: 2,
+      valence: 2,
+    };
+
+    let boron = {
+      symbol: "B",
+      name: "Boron",
+      atomicMass: 10.81,
+      type: "Metalloid",
+      atomicRadius: 87,
+      ionizationEnergy: 801,
+      electronegativity: 2.04,
+      atomicNumber: 5,
+      density: 2.34,
+      period: 2,
+      group: 13,
+      valence: 3,
+    };
+
+    let carbon = {
+      symbol: "C",
+      name: "Carbon",
+      atomicMass: 12.011,
+      type: "Nonmetal",
+      atomicRadius: 67,
+      ionizationEnergy: 1086,
+      electronegativity: 2.55,
+      atomicNumber: 6,
+      density: 2.267,
+      period: 2,
+      group: 14,
+      valence: 4,
+    };
+
+    let nitrogen = {
+      symbol: "N",
+      name: "Nitrogen",
+      atomicMass: 14.007,
+      type: "Nonmetal",
+      atomicRadius: 56,
+      ionizationEnergy: 1402,
+      electronegativity: 3.04,
+      atomicNumber: 7,
+      density: 0.0012506,
+      period: 2,
+      group: 15,
+      valence: 5,
+    };
+
+    let oxygen = {
+      symbol: "O",
+      name: "Oxygen",
+      atomicMass: 15.999,
+      type: "Nonmetal",
+      atomicRadius: 48,
+      ionizationEnergy: 1314,
+      electronegativity: 3.44,
+      atomicNumber: 8,
+      density: 0.001429,
+      period: 2,
+      group: 16,
+      valence: 6,
+    };
+
+    let fluorine = {
+      symbol: "F",
+      name: "Fluorine",
+      atomicMass: 18.998,
+      type: "Nonmetal",
+      atomicRadius: 42,
+      ionizationEnergy: 1681,
+      electronegativity: 3.98,
+      atomicNumber: 9,
+      density: 0.001696,
+      period: 2,
+      group: 17,
+      valence: 7,
+    };
+
+    let neon = {
+      symbol: "Ne",
+      name: "Neon",
+      atomicMass: 20.180,
+      type: "Nonmetal",
+      atomicRadius: 38,
+      ionizationEnergy: 2080,
+      electronegativity: 0.00,
+      atomicNumber: 10,
+      density: 0.0008999,
+      period: 2,
+      group: 18,
+      valence: 0,
+    };
+
+    let sodium = {
+      symbol: "Na",
+      name: "Sodium",
+      atomicMass: 22.990,
+      type: "Metal",
+      atomicRadius: 190,
+      ionizationEnergy: 496,
+      electronegativity: 0.93,
+      atomicNumber: 11,
+      density: 0.971,
+      period: 3,
+      group: 1,
+      valence: 1,
+    };
+
+    let magnesium = {
+      symbol: "Mg",
+      name: "Magnesium",
+      atomicMass: 24.305,
+      type: "Metal",
+      atomicRadius: 145,
+      ionizationEnergy: 738,
+      electronegativity: 1.31,
+      atomicNumber: 12,
+      density: 1.738,
+      period: 3,
+      group: 2,
+      valence: 2,
+    };
+
+    let aluminum = {
+      symbol: "Al",
+      name: "Aluminum",
+      atomicMass: 26.982,
+      type: "Metal",
+      atomicRadius: 118,
+      ionizationEnergy: 578,
+      electronegativity: 1.61,
+      atomicNumber: 13,
+      density: 2.698,
+      period: 3,
+      group: 13,
+      valence: 3,
+    };
+
+    let silicon = {
+      symbol: "Si",
+      name: "Silicon",
+      atomicMass: 28.085,
+      type: "Metalloid",
+      atomicRadius: 111,
+      ionizationEnergy: 786,
+      electronegativity: 1.90,
+      atomicNumber: 14,
+      density: 2.3296,
+      period: 3,
+      group: 14,
+      valence: 4,
+    };
+
+    let phosphorus = {
+      symbol: "P",
+      name: "Phosphorus",
+      atomicMass: 30.974,
+      type: "Nonmetal",
+      atomicRadius: 98,
+      ionizationEnergy: 1012,
+      electronegativity: 2.19,
+      atomicNumber: 15,
+      density: 1.82,
+      period: 3,
+      group: 15,
+      valence: 5,
+    };
+
+    let sulfur = {
+      symbol: "S",
+      name: "Sulfur",
+      atomicMass: 32.06,
+      type: "Nonmetal",
+      atomicRadius: 88,
+      ionizationEnergy: 1000,
+      electronegativity: 2.58,
+      atomicNumber: 16,
+      density: 2.07,
+      period: 3,
+      group: 16,
+      valence: 6,
+    };
+
+    let chlorine = {
+      symbol: "Cl",
+      name: "Chlorine",
+      atomicMass: 35.45,
+      type: "Nonmetal",
+      atomicRadius: 79,
+      ionizationEnergy: 1251,
+      electronegativity: 3.16,
+      atomicNumber: 17,
+      density: 0.003214,
+      period: 3,
+      group: 17,
+      valence: 7,
+    };
+
+    let argon = {
+      symbol: "Ar",
+      name: "Argon",
+      atomicMass: 39.948,
+      type: "Nonmetal",
+      atomicRadius: 71,
+      ionizationEnergy: 1521,
+      electronegativity: 0.00,
+      atomicNumber: 18,
+      density: 0.001784,
+      period: 3,
+      group: 18,
+      valence: 0,
+    };
+
+    let potassium = {
+      symbol: "K",
+      name: "Potassium",
+      atomicMass: 39.098, // amu
+      type: "Metal",
+      atomicRadius: 243, // pm
+      ionizationEnergy: 419, // kJ/mol
+      electronegativity: 0.82, // Pauling Scale
+      atomicNumber: 19,
+      density: 0.862, // g/cm³
+      period: 4,
+      group: 1,
+      valence: 1,
+    };
+
+    let calcium = {
+      symbol: "Ca",
+      name: "Calcium",
+      atomicMass: 40.078,
+      type: "Metal",
+      atomicRadius: 194,
+      ionizationEnergy: 590,
+      electronegativity: 1.00,
+      atomicNumber: 20,
+      density: 1.54,
+      period: 4,
+      group: 2,
+      valence: 2,
+    };
+
+    let scandium = {
+      symbol: "Sc",
+      name: "Scandium",
+      atomicMass: 44.956,
+      type: "Metal",
+      atomicRadius: 184,
+      ionizationEnergy: 633,
+      electronegativity: 1.36,
+      atomicNumber: 21,
+      density: 2.985,
+      period: 4,
+      group: 3,
+      valence: 3,
+    };
+
+    let titanium = {
+      symbol: "Ti",
+      name: "Titanium",
+      atomicMass: 47.867,
+      type: "Metal",
+      atomicRadius: 176,
+      ionizationEnergy: 659,
+      electronegativity: 1.54,
+      atomicNumber: 22,
+      density: 4.506,
+      period: 4,
+      group: 4,
+      valence: 4,
+    };
+
+    let vanadium = {
+      symbol: "V",
+      name: "Vanadium",
+      atomicMass: 50.942,
+      type: "Metal",
+      atomicRadius: 171,
+      ionizationEnergy: 650,
+      electronegativity: 1.63,
+      atomicNumber: 23,
+      density: 6.11,
+      period: 4,
+      group: 5,
+      valence: 5,
+    };
+
+    let chromium = {
+      symbol: "Cr",
+      name: "Chromium",
+      atomicMass: 51.996,
+      type: "Metal",
+      atomicRadius: 166,
+      ionizationEnergy: 653,
+      electronegativity: 1.66,
+      atomicNumber: 24,
+      density: 7.19,
+      period: 4,
+      group: 6,
+      valence: 6,
+    };
+
+    let manganese = {
+      symbol: "Mn",
+      name: "Manganese",
+      atomicMass: 54.938,
+      type: "Metal",
+      atomicRadius: 161,
+      ionizationEnergy: 717,
+      electronegativity: 1.55,
+      atomicNumber: 25,
+      density: 7.21,
+      period: 4,
+      group: 7,
+      valence: 7,
+    };
+
+    let iron = {
+      symbol: "Fe",
+      name: "Iron",
+      atomicMass: 55.845,
+      type: "Metal",
+      atomicRadius: 156,
+      ionizationEnergy: 762,
+      electronegativity: 1.83,
+      atomicNumber: 26,
+      density: 7.874,
+      period: 4,
+      group: 8,
+      valence: 8,
+    };
+
+    let cobalt = {
+      symbol: "Co",
+      name: "Cobalt",
+      atomicMass: 58.933,
+      type: "Metal",
+      atomicRadius: 152,
+      ionizationEnergy: 760,
+      electronegativity: 1.88,
+      atomicNumber: 27,
+      density: 8.90,
+      period: 4,
+      group: 9,
+      valence: 9,
+    };
+
+    let nickel = {
+      symbol: "Ni",
+      name: "Nickel",
+      atomicMass: 58.693,
+      type: "Metal",
+      atomicRadius: 149,
+      ionizationEnergy: 737,
+      electronegativity: 1.91,
+      atomicNumber: 28,
+      density: 8.908,
+      period: 4,
+      group: 10,
+      valence: 10,
+    };
+
+    let copper = {
+      symbol: "Cu",
+      name: "Copper",
+      atomicMass: 63.546,
+      type: "Metal",
+      atomicRadius: 145,
+      ionizationEnergy: 746,
+      electronegativity: 1.90,
+      atomicNumber: 29,
+      density: 8.96,
+      period: 4,
+      group: 11,
+      valence: 11,
+    };
+
+    let zinc = {
+      symbol: "Zn",
+      name: "Zinc",
+      atomicMass: 65.38,
+      type: "Metal",
+      atomicRadius: 142,
+      ionizationEnergy: 906,
+      electronegativity: 1.65,
+      atomicNumber: 30,
+      density: 7.134,
+      period: 4,
+      group: 12,
+      valence: 2,
+    };
+
+    let gallium = {
+      symbol: "Ga",
+      name: "Gallium",
+      atomicMass: 69.723,
+      type: "Metal",
+      atomicRadius: 136,
+      ionizationEnergy: 579,
+      electronegativity: 1.81,
+      atomicNumber: 31,
+      density: 5.91,
+      period: 4,
+      group: 13,
+      valence: 3,
+    };
+
+    let germanium = {
+      symbol: "Ge",
+      name: "Germanium",
+      atomicMass: 72.630,
+      type: "Metalloid",
+      atomicRadius: 125,
+      ionizationEnergy: 762,
+      electronegativity: 2.01,
+      atomicNumber: 32,
+      density: 5.323,
+      period: 4,
+      group: 14,
+      valence: 4,
+    };
+
+    let arsenic = {
+      symbol: "As",
+      name: "Arsenic",
+      atomicMass: 74.922,
+      type: "Metalloid",
+      atomicRadius: 114,
+      ionizationEnergy: 947,
+      electronegativity: 2.18,
+      atomicNumber: 33,
+      density: 5.727,
+      period: 4,
+      group: 15,
+      valence: 5,
+    };
+
+    let selenium = {
+      symbol: "Se",
+      name: "Selenium",
+      atomicMass: 78.971,
+      type: "Nonmetal",
+      atomicRadius: 103,
+      ionizationEnergy: 941,
+      electronegativity: 2.55,
+      atomicNumber: 34,
+      density: 4.819,
+      period: 4,
+      group: 16,
+      valence: 6,
+    };
+
+    let bromine = {
+      symbol: "Br",
+      name: "Bromine",
+      atomicMass: 79.904,
+      type: "Nonmetal",
+      atomicRadius: 94,
+      ionizationEnergy: 1140,
+      electronegativity: 2.96,
+      atomicNumber: 35,
+      density: 3.122,
+      period: 4,
+      group: 17,
+      valence: 7,
+    };
+
+    let krypton = {
+      symbol: "Kr",
+      name: "Krypton",
+      atomicMass: 83.798,
+      type: "Nonmetal",
+      atomicRadius: 88,
+      ionizationEnergy: 1351,
+      electronegativity: 3.00,
+      atomicNumber: 36,
+      density: 0.003733,
+      period: 4,
+      group: 18,
+      valence: 0,
+    };
+
+    let rubidium = {
+      symbol: "Rb",
+      name: "Rubidium",
+      atomicMass: 85.468,
+      type: "Metal",
+      atomicRadius: 265,
+      ionizationEnergy: 403,
+      electronegativity: 0.82,
+      atomicNumber: 37,
+      density: 1.532,
+      period: 5,
+      group: 1,
+      valence: 1,
+    };
+
+    let strontium = {
+      symbol: "Sr",
+      name: "Strontium",
+      atomicMass: 87.62,
+      type: "Metal",
+      atomicRadius: 219,
+      ionizationEnergy: 549,
+      electronegativity: 0.95,
+      atomicNumber: 38,
+      density: 2.64,
+      period: 5,
+      group: 2,
+      valence: 2,
+    };
+
+    let yttrium = {
+      symbol: "Y",
+      name: "Yttrium",
+      atomicMass: 88.906,
+      type: "Metal",
+      atomicRadius: 212,
+      ionizationEnergy: 600,
+      electronegativity: 1.22,
+      atomicNumber: 39,
+      density: 4.472,
+      period: 5,
+      group: 3,
+      valence: 3,
+    };
+
+    let zirconium = {
+      symbol: "Zr",
+      name: "Zirconium",
+      atomicMass: 91.224,
+      type: "Metal",
+      atomicRadius: 206,
+      ionizationEnergy: 640,
+      electronegativity: 1.33,
+      atomicNumber: 40,
+      density: 6.52,
+      period: 5,
+      group: 4,
+      valence: 4,
+    };
+
+    let niobium = {
+      symbol: "Nb",
+      name: "Niobium",
+      atomicMass: 92.906,
+      type: "Metal",
+      atomicRadius: 198,
+      ionizationEnergy: 652,
+      electronegativity: 1.60,
+      atomicNumber: 41,
+      density: 8.57,
+      period: 5,
+      group: 5,
+      valence: 5,
+    };
+
+    let molybdenum = {
+      symbol: "Mo",
+      name: "Molybdenum",
+      atomicMass: 95.95,
+      type: "Metal",
+      atomicRadius: 190,
+      ionizationEnergy: 684,
+      electronegativity: 2.16,
+      atomicNumber: 42,
+      density: 10.28,
+      period: 5,
+      group: 6,
+      valence: 6,
+    };
+
+    let technetium = {
+      symbol: "Tc",
+      name: "Technetium",
+      atomicMass: 98,
+      type: "Metal",
+      atomicRadius: 183,
+      ionizationEnergy: 702,
+      electronegativity: 1.90,
+      atomicNumber: 43,
+      density: 11.5,
+      period: 5,
+      group: 7,
+      valence: 7,
+    };
+
+    let ruthenium = {
+      symbol: "Ru",
+      name: "Ruthenium",
+      atomicMass: 101.07,
+      type: "Metal",
+      atomicRadius: 178,
+      ionizationEnergy: 710,
+      electronegativity: 2.20,
+      atomicNumber: 44,
+      density: 12.37,
+      period: 5,
+      group: 8,
+      valence: 8,
+    };
+
+    let rhodium = {
+      symbol: "Rh",
+      name: "Rhodium",
+      atomicMass: 102.91,
+      type: "Metal",
+      atomicRadius: 173,
+      ionizationEnergy: 720,
+      electronegativity: 2.28,
+      atomicNumber: 45,
+      density: 12.41,
+      period: 5,
+      group: 9,
+      valence: 9,
+    };
+
+    let palladium = {
+      symbol: "Pd",
+      name: "Palladium",
+      atomicMass: 106.42,
+      type: "Metal",
+      atomicRadius: 169,
+      ionizationEnergy: 804,
+      electronegativity: 2.20,
+      atomicNumber: 46,
+      density: 12.02,
+      period: 5,
+      group: 10,
+      valence: 10,
+    };
+
+    let silver = {
+      symbol: "Ag",
+      name: "Silver",
+      atomicMass: 107.87,
+      type: "Metal",
+      atomicRadius: 165,
+      ionizationEnergy: 731,
+      electronegativity: 1.93,
+      atomicNumber: 47,
+      density: 10.49,
+      period: 5,
+      group: 11,
+      valence: 11,
+    };
+
+    let cadmium = {
+      symbol: "Cd",
+      name: "Cadmium",
+      atomicMass: 112.41,
+      type: "Metal",
+      atomicRadius: 161,
+      ionizationEnergy: 868,
+      electronegativity: 1.69,
+      atomicNumber: 48,
+      density: 8.65,
+      period: 5,
+      group: 12,
+      valence: 2,
+    };
+
+    let indium = {
+      symbol: "In",
+      name: "Indium",
+      atomicMass: 114.82,
+      type: "Metal",
+      atomicRadius: 156,
+      ionizationEnergy: 558,
+      electronegativity: 1.78,
+      atomicNumber: 49,
+      density: 7.31,
+      period: 5,
+      group: 13,
+      valence: 3,
+    };
+
+    let tin = {
+      symbol: "Sn",
+      name: "Tin",
+      atomicMass: 118.71,
+      type: "Metal",
+      atomicRadius: 145,
+      ionizationEnergy: 709,
+      electronegativity: 1.96,
+      atomicNumber: 50,
+      density: 7.287,
+      period: 5,
+      group: 14,
+      valence: 4,
+    };
+
+    let antimony = {
+      symbol: "Sb",
+      name: "Antimony",
+      atomicMass: 121.76,
+      type: "Metalloid",
+      atomicRadius: 133,
+      ionizationEnergy: 834,
+      electronegativity: 2.05,
+      atomicNumber: 51,
+      density: 6.697,
+      period: 5,
+      group: 15,
+      valence: 5,
+    };
+
+    let tellurium = {
+      symbol: "Te",
+      name: "Tellurium",
+      atomicMass: 127.60,
+      type: "Metalloid",
+      atomicRadius: 123,
+      ionizationEnergy: 869,
+      electronegativity: 2.10,
+      atomicNumber: 52,
+      density: 6.24,
+      period: 5,
+      group: 16,
+      valence: 6,
+    };
+
+    let iodine = {
+      symbol: "I",
+      name: "Iodine",
+      atomicMass: 126.90,
+      type: "Nonmetal",
+      atomicRadius: 115,
+      ionizationEnergy: 1008,
+      electronegativity: 2.66,
+      atomicNumber: 53,
+      density: 4.933,
+      period: 5,
+      group: 17,
+      valence: 7,
+    };
+
+    let xenon = {
+      symbol: "Xe",
+      name: "Xenon",
+      atomicMass: 131.29,
+      type: "Nonmetal",
+      atomicRadius: 108,
+      ionizationEnergy: 1170,
+      electronegativity: 2.60,
+      atomicNumber: 54,
+      density: 0.005887,
+      period: 5,
+      group: 18,
+      valence: 8,
+    };
+
+    // ---- Combine All ----
+    let elements = [
+      hydrogen, helium, lithium, beryllium, boron, carbon, nitrogen, oxygen, fluorine, neon,
+      sodium, magnesium, aluminum, silicon, phosphorus, sulfur, chlorine, argon,
+      potassium, calcium, scandium, titanium, vanadium, chromium, manganese, iron, cobalt,
+      nickel, copper, zinc, gallium, germanium, arsenic, selenium, bromine, krypton,
+      rubidium, strontium, yttrium, zirconium, niobium, molybdenum, technetium, ruthenium,
+      rhodium, palladium, silver, cadmium, indium, tin, antimony, tellurium, iodine, xenon,
+    ];
+
+    let currentElement = null;
+
+    let elementsListDiv = document.getElementById("elementsList");
+    elements.forEach((e, i) => {
+      let div = document.createElement("div");
+      div.textContent = `${e.atomicNumber}. ${e.name}`;
+      div.onclick = () => openElementDetail(e);
+      elementsListDiv.appendChild(div);
+    });
+
+    function toggleSection(id) {
+      const section = document.getElementById(id);
+      section.classList.toggle("open");
+    }
+
+    document.getElementById("backToMenu").addEventListener("click", () => {
+      document.getElementById("menu").style.display = "block";
+      document.getElementById("elementDetail").classList.remove("active");
+      currentElement = null;
+    });
+
+    function openElementDetail(element) {
+      currentElement = element;
+
+      // Ensure sidebar and overlay are open
+      sidebar.classList.add("open");
+      overlay.classList.add("active");
+
+      // Hide menu and show detail
+      const menu = document.getElementById("menu");
+      const detail = document.getElementById("elementDetail");
+      const info = document.getElementById("elementInfo");
+
+      menu.style.display = "none";
+      detail.classList.add("active");
+
+      info.innerHTML = `
+    <h3>${element.name} ${element.symbol} (No. ${element.atomicNumber})</h3>
+    <p><b>Type:</b> ${element.type}</p>
+    <p><b>Atomic Mass:</b> ${element.atomicMass} amu</p>
+    <p><b>Atomic Radius:</b> ${element.atomicRadius} pm</p>
+    <p><b>Ionization Energy:</b> ${element.ionizationEnergy} kJ/mol</p>
+    <p><b>Electronegativity:</b> ${element.electronegativity}</p>
+    <p><b>Density:</b> ${element.density} g/cm³</p>
+    <p><b>Period:</b> ${element.period}, <b>Group:</b> ${element.group}</p>
+    <p><b>Valence Electrons:</b> ${element.valence}</p>
+  `;
+
+      // center wave
+      centerWave(element);
+    }
+
+    function centerWave(element) {
+      let wave = getWaveAttributes(element);
+      let targetScroll = (wave.yPosition - window.innerHeight / 2) / 0.5;
+      const maxScroll = Math.max(0, document.body.scrollHeight - window.innerHeight);
+      targetScroll = Math.min(Math.max(0, targetScroll), maxScroll) + 250;
+
+      window.scrollTo({
+        top: targetScroll,
+        behavior: "smooth",
+      });
+    }
+
+
+
+
+
+    function getWaveAttributes(element) {
+      let yPosition = element.atomicMass * 200 + 100;
+
+      let symbol = element.symbol;
+
+
+      let direction;
+
+      if (element.type.toLowerCase() == "metal") {
+        direction = "left";
+      }
+      else if (element.type.toLowerCase() == "nonmetal") {
+        direction = "right";
+      }
+      else if (element.type.toLowerCase() == "metalloid") {
+        direction = "oscillate"
+      }
+
+      let amplitude = (element.atomicRadius / 300) * 150;
+
+      let frequency = (element.ionizationEnergy / 2400) * 5;
+
+      let speed = (element.electronegativity / 4) * 2;
+      speed = Math.max(speed, 0.1);
+
+      let hue = (element.atomicNumber / 54) * 360;
+      let color = `hsl(${hue}, 80%, 60%)`;
+
+      let thickness = Math.max(1.0, (element.density / 20) * 10);
+
+      let yOscillation = (element.period / 5) * 100;
+
+      let slantAngle = (element.group / 18) * 70; //angle subject to change
+
+      return {
+        yPosition: yPosition,
+        symbol: symbol,
+        direction: direction, //
+        amplitude: amplitude,
+        frequency: frequency,
+        speed: speed,
+        color: color,
+        thickness: thickness,
+        yOscillation: yOscillation, //
+        slantAngle: slantAngle, //
+      }
+    }
+
+    function drawWave(attributes, time, element) {
+      let { yPosition, direction, amplitude, frequency, speed, color, thickness, yOscillation, slantAngle } = attributes;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = thickness;
+      ctx.beginPath();
+
+      let phaseShift;
+      if (direction == "right") {
+        phaseShift = -speed * time * 0.01;
+      } else if (direction == "left") {
+        phaseShift = speed * time * 0.01;
+      } else if (direction == "oscillate") {
+        phaseShift = Math.sin(time * 0.01 * speed) * 2;
+      }
+
+      let yOffset = Math.sin(time * 0.002) * yOscillation;
+
+      let angleRadians = slantAngle * Math.PI / 180;
+      let slope = Math.tan(angleRadians) * 0.2;
+
+      let mouseYAtWave = null;
+
+      for (let x = 0; x <= canvas.width; x++) {
+        let y = yOffset + yPosition + Math.sin((x * frequency * 0.01) + phaseShift) * amplitude + x * slope; //test 0.01
+        ctx.lineTo(x, y);
+
+        if (mouse.active && Math.abs(x - mouse.x) < 1) {
+          mouseYAtWave = y;
+        }
+      }
+
+      if (currentElement && element.atomicNumber === currentElement.atomicNumber) {
+        ctx.shadowColor = "rgba(255, 255, 255, 0.8)";
+        ctx.shadowBlur = 25;
+        ctx.lineWidth = thickness * 5;
+      } else {
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur = 0;
+        ctx.lineWidth = thickness;
+      }
+
+
+
+      ctx.stroke();
+
+      if (mouse.active && mouseYAtWave !== null) {
+        if (Math.abs(mouseYAtWave - mouse.y) < 50) {
+          showTooltip(element.name, element.atomicNumber, element.symbol, color, mouse.x, mouse.y);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function animate(time) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      let scrollY = window.scrollY;
+
+      let hovering = false;
+
+      elements.forEach(element => {
+        let wave = getWaveAttributes(element);
+
+        let adjustedWave = { ...wave };
+        adjustedWave.yPosition -= scrollY * 0.5;
+
+        let isHovering = drawWave(adjustedWave, time, element);
+        if (isHovering) {
+          hovering = true;
+        }
+      })
+
+      if (!hovering) {
+        hideTooltip();
+      }
+
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+
+
+
+    function showTooltip(name, num, symbol, color, x, y) {
+      tip.style.opacity = 1;
+      tip.style.left = x + "px";
+      tip.style.top = y + "px";
+      tip.style.borderColor = color;
+      tip.innerHTML = `<b>${name} (${symbol})</b> #${num}`;
+    }
+
+    function hideTooltip() {
+      tip.style.opacity = 0;
+    }
+
+    menuToggle.addEventListener("click", () => {
+      const menu = document.getElementById("menu");
+      const elementDetail = document.getElementById("elementDetail");
+      sidebar.classList.toggle("open");
+      overlay.classList.toggle("active");
+
+      if (!sidebar.classList.contains("open")) {
+        currentElement = null;
+      }
+      else {
+        menu.style.display = "block";
+        elementDetail.classList.remove("active");
+      }
+    });
+
+    overlay.addEventListener("click", () => {
+      sidebar.classList.remove("open");
+      overlay.classList.remove("active");
+
+      currentElement = null;
+
+    });
+    const elevatorPersonContainer = document.getElementById("elevatorPersonContainer");
+    const elevatorLine = document.getElementById("elevatorLine");
+    const elevatorFloors = document.getElementById("elevatorFloors");
+
+    // Clear existing floors
+    elevatorFloors.innerHTML = '';
+
+    // Create period-based floor markers (Periods 1-5)
+    const periods = [1, 2, 3, 4, 5];
+
+    // Calculate exact period boundaries based on element wave positions
+    function calculatePeriodBoundaries() {
+      const periodBoundaries = {};
+
+      periods.forEach(period => {
+        // Find all elements in this period
+        const periodElements = elements.filter(e => e.period === period);
+        if (periodElements.length > 0) {
+          // Get the wave positions for first and last elements in this period
+          const firstElement = periodElements[0];
+          const lastElement = periodElements[periodElements.length - 1];
+
+          const firstWaveY = getWaveAttributes(firstElement).yPosition;
+          const lastWaveY = getWaveAttributes(lastElement).yPosition;
+
+          console.log(`Period ${period}: ${firstElement.name} (${firstWaveY}) to ${lastElement.name} (${lastWaveY})`);
+
+          // Convert wave Y positions to elevator percentages
+          const minY = getWaveAttributes(elements[0]).yPosition; // Hydrogen position
+          const maxY = getWaveAttributes(elements[elements.length - 1]).yPosition; // Xenon position
+
+          const startPercentage = ((firstWaveY - minY) / (maxY - minY)) * 100;
+          const endPercentage = ((lastWaveY - minY) / (maxY - minY)) * 100;
+          const centerPercentage = (startPercentage + endPercentage) / 2;
+
+          periodBoundaries[period] = {
+            start: Math.max(0, Math.min(100, startPercentage)),
+            end: Math.max(0, Math.min(100, endPercentage)),
+            center: Math.max(0, Math.min(100, centerPercentage))
+          };
+
+          console.log(`Period ${period} positions: start=${startPercentage.toFixed(1)}%, center=${centerPercentage.toFixed(1)}%, end=${endPercentage.toFixed(1)}%`);
+        }
+      });
+
+      return periodBoundaries;
+    }
+
+    const periodBoundaries = calculatePeriodBoundaries();
+
+    // Use calculated boundaries or fallbacks
+    const finalPeriodBoundaries = periodBoundaries[1] ? periodBoundaries : {
+      1: { start: 0, end: 8, center: 4 },     // Period 1 (H, He)
+      2: { start: 8, end: 20, center: 14 },   // Period 2 (Li to Ne)
+      3: { start: 20, end: 35, center: 27.5 }, // Period 3 (Na to Ar)
+      4: { start: 35, end: 60, center: 47.5 }, // Period 4 (K to Kr)
+      5: { start: 60, end: 100, center: 80 }   // Period 5 (Rb to Xe)
+    };
+
+    console.log("Final period boundaries:", finalPeriodBoundaries);
+
+    // Create period lines and labels - MAKE THEM VISIBLE
+    periods.forEach(period => {
+      const bounds = finalPeriodBoundaries[period];
+
+      // Create period line at the center of each period
+      const periodLine = document.createElement("div");
+      periodLine.className = "period-line";
+      periodLine.style.position = "absolute";
+      periodLine.style.top = `${bounds.center}%`;
+      periodLine.style.left = "0";
+      periodLine.style.width = "100%";
+      periodLine.style.height = "3px";
+      periodLine.style.background = "#4a6fc7";
+      periodLine.style.zIndex = "20";
+      periodLine.style.boxShadow = "0 0 5px rgba(74, 111, 199, 0.8)";
+      elevatorFloors.appendChild(periodLine);
+
+      // Create period label - MAKE IT VISIBLE AND CLEAR
+      const periodLabel = document.createElement("div");
+      periodLabel.className = "period-label";
+      periodLabel.textContent = `Period ${period}`;
+      periodLabel.style.position = "absolute";
+      periodLabel.style.top = `${bounds.center}%`;
+      periodLabel.style.left = "5px";
+      periodLabel.style.color = "#ffffff";
+      periodLabel.style.fontSize = "11px";
+      periodLabel.style.fontWeight = "bold";
+      periodLabel.style.textShadow = "1px 1px 2px rgba(0, 0, 0, 0.8)";
+      periodLabel.style.transform = "translateY(-50%)";
+      periodLabel.style.zIndex = "21";
+      periodLabel.style.padding = "3px 6px";
+      periodLabel.style.background = "rgba(74, 111, 199, 0.9)";
+      periodLabel.style.borderRadius = "4px";
+      periodLabel.style.border = "1px solid #ffffff";
+      periodLabel.style.whiteSpace = "nowrap";
+      periodLabel.style.overflow = "visible";
+      periodLabel.style.fontFamily = "system-ui, -apple-system, sans-serif";
+      elevatorFloors.appendChild(periodLabel);
+
+      console.log(`Created Period ${period} label at ${bounds.center}%`);
+    });
+
+    // Initialize elevator person position
+    elevatorPersonContainer.style.top = "0px";
+
+    // Variables for smooth movement
+    let targetPosition = 0;
+    let currentPosition = 0;
+    let currentPeriod = 1;
+    const smoothingFactor = 0.1; // Slower for smoother transitions
+
+    // Function to get target elevator position based on scroll and current period
+    function getTargetElevatorPosition(scrollY) {
+      // Calculate which wave position corresponds to current scroll
+      const waveYPosition = scrollY * 0.5; // Reverse the scroll adjustment from animate()
+
+      // Find the closest element to current scroll position
+      let closestElement = elements[0];
+      let minDistance = Math.abs(getWaveAttributes(closestElement).yPosition - waveYPosition);
+
+      for (let i = 1; i < elements.length; i++) {
+        const element = elements[i];
+        const waveY = getWaveAttributes(element).yPosition;
+        const distance = Math.abs(waveY - waveYPosition);
+
+        if (distance < minDistance) {
+          minDistance = distance;
+          closestElement = element;
+        }
+      }
+
+      // Use the center of the element's period as target position
+      const elementPeriod = closestElement.period;
+      const targetPercentage = finalPeriodBoundaries[elementPeriod].center;
+
+      return {
+        period: elementPeriod,
+        position: targetPercentage,
+        element: closestElement
+      };
+    }
+
+    function updateElevatorPosition() {
+      // Smoothly interpolate towards target position
+      const diff = targetPosition - currentPosition;
+      currentPosition += diff * smoothingFactor;
+
+      // If we're very close to target, snap to exact position for precision
+      if (Math.abs(diff) < 0.1) {
+        currentPosition = targetPosition;
+      }
+
+      const elevatorHeight = document.getElementById("elevatorContainer").offsetHeight;
+      const personHeight = document.getElementById("elevatorPerson").offsetHeight;
+
+      // Convert percentage position to actual pixel position
+      // Align person's center with the period line
+      const personCenterPosition = (currentPosition / 100) * elevatorHeight;
+      const personTopPosition = personCenterPosition - (personHeight / 2);
+
+      // Update person position (position from top of elevator)
+      elevatorPersonContainer.style.top = `${Math.max(0, Math.min(elevatorHeight - personHeight, personTopPosition))}px`;
+
+      // Continue animation
+      requestAnimationFrame(updateElevatorPosition);
+    }
+
+    // Start the animation loop
+    updateElevatorPosition();
+
+    window.addEventListener("scroll", () => {
+      const scrollY = window.scrollY;
+
+      // Get the target elevator position based on current period
+      const elevatorInfo = getTargetElevatorPosition(scrollY);
+      targetPosition = elevatorInfo.position;
+
+      // Only update period if it actually changed
+      if (elevatorInfo.period !== currentPeriod) {
+        currentPeriod = elevatorInfo.period;
+        console.log(`Switched to Period ${currentPeriod} at scrollY: ${scrollY}`);
+      }
+
+      // Update line position to create infinite scrolling effect
+      const lineOffset = scrollY % 16;
+      elevatorLine.style.backgroundPositionY = `${-lineOffset}px`;
+
+      // Highlight current period
+      highlightCurrentPeriod(currentPeriod);
+    });
+
+    // Function to highlight the current period
+    function highlightCurrentPeriod(currentPeriod) {
+      // Remove previous highlights from all labels
+      document.querySelectorAll('.period-label').forEach(label => {
+        label.style.background = "rgba(74, 111, 199, 0.9)";
+        label.style.color = "#ffffff";
+        label.style.border = "1px solid #ffffff";
+        label.style.fontWeight = "bold";
+      });
+
+      // Remove previous highlights from all lines
+      document.querySelectorAll('.period-line').forEach(line => {
+        line.style.background = "#4a6fc7";
+        line.style.height = "3px";
+        line.style.boxShadow = "0 0 5px rgba(74, 111, 199, 0.8)";
+      });
+
+      // Highlight current period label and line
+      const periodLabels = document.querySelectorAll('.period-label');
+      const periodLines = document.querySelectorAll('.period-line');
+
+      const labelIndex = currentPeriod - 1;
+      if (periodLabels[labelIndex]) {
+        periodLabels[labelIndex].style.background = "rgba(255, 107, 107, 0.95)";
+        periodLabels[labelIndex].style.color = "#ffffff";
+        periodLabels[labelIndex].style.border = "1px solid #ff6b6b";
+        periodLabels[labelIndex].style.boxShadow = "0 0 8px rgba(255, 107, 107, 0.8)";
+      }
+
+      if (periodLines[labelIndex]) {
+        periodLines[labelIndex].style.background = "#ff6b6b";
+        periodLines[labelIndex].style.height = "4px";
+        periodLines[labelIndex].style.boxShadow = "0 0 10px rgba(255, 107, 107, 0.8)";
+      }
+    }
+
+    // Force initial highlight
+    setTimeout(() => {
+      highlightCurrentPeriod(1);
+      console.log("Elevator initialized - labels should be visible");
+    }, 100);
+
+    // Add debug info to check if labels exist
+    setTimeout(() => {
+      const labels = document.querySelectorAll('.period-label');
+      const lines = document.querySelectorAll('.period-line');
+      console.log(`Found ${labels.length} period labels and ${lines.length} period lines`);
+
+      labels.forEach((label, index) => {
+        console.log(`Label ${index + 1}: "${label.textContent}" at ${label.style.top}`);
+      });
+    }, 200);
+
+    //hi
+
+  </script>
+
+</body>
+
+</html>
